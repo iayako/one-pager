@@ -8,6 +8,26 @@ function default_calculation_config(): array
     return $config;
 }
 
+function default_auction_options(): array
+{
+    static $auctions;
+    return $auctions ??= json_decode(
+        file_get_contents(__DIR__ . '/../data/auction-fob.json'),
+        true,
+        512,
+        JSON_THROW_ON_ERROR
+    );
+}
+
+function calculation_auction_options(array $config): array
+{
+    $auctions = default_auction_options();
+    foreach ($auctions as &$auction) {
+        $auction['fobYen'] = $config['auctionFob'][$auction['name']] ?? $auction['fobYen'];
+    }
+    return $auctions;
+}
+
 function normalize_calculation_config(array $config, ?int $versionId = null): array
 {
     $name = isset($config['name']) ? trim((string) $config['name']) : '';
@@ -20,6 +40,25 @@ function normalize_calculation_config(array $config, ?int $versionId = null): ar
         throw new InvalidArgumentException('Config must contain variables and formulas objects.');
     }
     $defaultConfig = default_calculation_config();
+    $auctionFob = $config['auctionFob'] ?? [];
+    if (!is_array($auctionFob)) {
+        throw new InvalidArgumentException('Ставки FOB должны быть указаны по аукционам.');
+    }
+    if ($auctionFob !== []) {
+        $defaultFob = array_column(default_auction_options(), 'fobYen', 'name');
+        foreach ($auctionFob as $auction => $yen) {
+            if (!isset($defaultFob[$auction])) {
+                throw new InvalidArgumentException('Неизвестный аукцион: ' . $auction);
+            }
+            if (!is_int($yen) || $yen < 1 || $yen > 999999) {
+                throw new InvalidArgumentException('FOB для ' . $auction . ' должен быть целым числом от 1 до 999 999 ¥.');
+            }
+            if ($yen === $defaultFob[$auction]) {
+                unset($auctionFob[$auction]);
+            }
+        }
+    }
+    $config['auctionFob'] = $auctionFob;
 
     foreach ($variables as $key => $item) {
         if (!is_string($key) || !preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $key)) {

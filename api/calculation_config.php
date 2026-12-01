@@ -14,6 +14,7 @@ try {
             'ok' => true,
             'source' => 'default',
             'config' => normalize_calculation_config(default_calculation_config(), null),
+            'auctions' => default_auction_options(),
             'warning' => 'api/config.php не настроен, используется дефолтная схема.',
         ]);
     }
@@ -23,6 +24,7 @@ try {
         'ok' => true,
         'source' => $config['versionId'] === null ? 'default' : 'mysql',
         'config' => $config,
+        'auctions' => calculation_auction_options($config),
     ]);
 } catch (PDOException $e) {
     $missing = str_contains($e->getMessage(), 'calculation_config') || $e->getCode() === '42S02';
@@ -31,6 +33,7 @@ try {
             'ok' => true,
             'source' => 'default',
             'config' => normalize_calculation_config(default_calculation_config(), null),
+            'auctions' => default_auction_options(),
             'warning' => 'Таблицы админки ещё не созданы, используется дефолтная схема.',
         ]);
     }

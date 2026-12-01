@@ -2,6 +2,8 @@ import { DEFAULT_CALCULATION_CONFIG, computeCalculation } from "./calc-core.js?v
 
 let currentConfig = structuredClone(DEFAULT_CALCULATION_CONFIG);
 let currentUser = null;
+let defaultAuctions = [];
+const MAX_FOB_YEN = 999999;
 const RATE_VARIABLE_KEYS = ["mntPerRub", "jpyMntRiskMarkup"];
 
 const excelSample = {
@@ -73,6 +75,7 @@ function renderConfig() {
   const meta = currentConfig._meta || {};
   const version = currentConfig.versionId ? `#${currentConfig.versionId}` : "дефолт";
   $("config-meta").textContent = `Версия: ${version}. Статус: ${meta.status || "default"}.`;
+  renderAuctionFob();
 
   const vars = currentConfig.variables || {};
   renderVariableRows("rates-table", Object.entries(vars).filter(([key]) => RATE_VARIABLE_KEYS.includes(key)), {
@@ -163,6 +166,46 @@ function renderConfig() {
     `;
     formulasList.appendChild(row);
   });
+}
+
+function renderAuctionFob() {
+  const rows = defaultAuctions.map((auction) => {
+    const row = document.createElement("label");
+    row.className = "field admin-fob-row";
+    const label = document.createElement("span");
+    label.textContent = `${auction.name} · ${auction.port}`;
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "1";
+    input.max = String(MAX_FOB_YEN);
+    input.step = "1";
+    input.value = String(currentConfig.auctionFob?.[auction.name] ?? auction.fobYen);
+    row.append(label, input);
+    return row;
+  });
+  $("auction-fob-table").replaceChildren(...rows);
+  filterAuctionFob();
+}
+
+function filterAuctionFob() {
+  const query = $("auction-fob-search").value.trim().toLowerCase();
+  let matches = 0;
+  for (const row of $("auction-fob-table").children) {
+    row.hidden = !row.textContent.toLowerCase().includes(query);
+    if (!row.hidden) matches++;
+  }
+  $("auction-fob-empty").hidden = matches > 0;
+}
+
+function collectAuctionFob() {
+  const inputs = $("auction-fob-table").querySelectorAll("input");
+  return Object.fromEntries(defaultAuctions.flatMap((auction, index) => {
+    const yen = inputs[index].valueAsNumber;
+    if (!Number.isInteger(yen) || yen < 1 || yen > MAX_FOB_YEN) {
+      throw new Error(`FOB для ${auction.name} должен быть целым числом от 1 до 999 999 ¥.`);
+    }
+    return yen === auction.fobYen ? [] : [[auction.name, yen]];
+  }));
 }
 
 function renderVariableRows(containerId, entries, options = {}) {
@@ -308,6 +351,7 @@ function assertIdentifier(value, label) {
 
 function collectConfigFromForm() {
   const next = cloneConfig(currentConfig);
+  next.auctionFob = collectAuctionFob();
   next.name = String($("config-name").value || "").trim() || "Схема расчёта";
   next.variables = {};
   document.querySelectorAll(".admin-var-row").forEach((row) => {
@@ -533,6 +577,10 @@ async function loadSession() {
 
 async function loadConfig() {
   const data = await api("./api/admin_config.php", { method: "GET", headers: {} });
+  if (!Array.isArray(data.defaultAuctions) || !data.defaultAuctions.length) {
+    throw new Error("Не удалось загрузить ставки FOB.");
+  }
+  defaultAuctions = data.defaultAuctions;
   currentConfig = cloneConfig(data.config || DEFAULT_CALCULATION_CONFIG);
   renderConfig();
   previewConfig();
@@ -582,6 +630,8 @@ function wireAuthForms() {
 }
 
 function wireAdminActions() {
+  $("auction-fob-search").addEventListener("input", filterAuctionFob);
+
   $("btn-add-variable").addEventListener("click", () => {
     try {
       currentConfig = collectConfigFromForm();
@@ -654,6 +704,11 @@ function wireAdminActions() {
     try {
       if (!currentConfig.versionId) {
         throw new Error("Сначала сохраните черновик.");
+      }
+      const editedFob = Object.entries(collectAuctionFob());
+      const savedFob = currentConfig.auctionFob || {};
+      if (editedFob.length !== Object.keys(savedFob).length || editedFob.some(([name, yen]) => savedFob[name] !== yen)) {
+        throw new Error("Сохраните изменения FOB в черновике перед публикацией.");
       }
       const data = await api("./api/admin_publish_config.php", {
         method: "POST",

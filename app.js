@@ -5,209 +5,6 @@
 import { DEFAULT_CALCULATION_CONFIG, computeCalculation } from "./calc-core.js?v=5";
 
 const THEME_STORAGE_KEY = "calculator-theme";
-/** Аукцион → FOB, ¥. Список и стоимости от клиента (сентябрь 2026), сгруппированы по портам. */
-const AUCTION_OPTIONS = [
-  // Порт Yokohama
-  { name: "ARAI ACE", fobYen: 86000, port: "Yokohama" },
-  { name: "ARAI BAYSIDE / NODA", fobYen: 70000, port: "Yokohama" },
-  { name: "ARAI BAYSIDE UKISHIMA", fobYen: 72000, port: "Yokohama" },
-  { name: "ARAI BAYSIDE HOKKAIDO TOMAKOMAI", fobYen: 89000, port: "Yokohama" },
-  { name: "ARAI BAYSIDE SENDAI", fobYen: 80000, port: "Yokohama" },
-  { name: "ARAI OYAMA VANTORA", fobYen: 76000, port: "Yokohama" },
-  { name: "ARAI BAYSIDE SAYAMA", fobYen: 77000, port: "Yokohama" },
-  { name: "CAA TOHOKU", fobYen: 93000, port: "Yokohama" },
-  { name: "CAA TOKYO", fobYen: 70000, port: "Yokohama" },
-  { name: "HERO", fobYen: 76000, port: "Yokohama" },
-  { name: "HONDA HOKKAIDO", fobYen: 93000, port: "Yokohama" },
-  { name: "HONDA SENDAI", fobYen: 80000, port: "Yokohama" },
-  { name: "HONDA TOKYO / MIZUHO / OGAWA", fobYen: 78000, port: "Yokohama" },
-  { name: "HONDA TOKYO GOTENBA", fobYen: 80000, port: "Yokohama" },
-  { name: "HONDA TOKYO NIIGATA", fobYen: 80000, port: "Yokohama" },
-  { name: "HONDA TOKYO SENDAI", fobYen: 81000, port: "Yokohama" },
-  { name: "ISUZU TOKYO (MAKUHARI)", fobYen: 80000, port: "Yokohama" },
-  { name: "JAA TOKYO", fobYen: 70000, port: "Yokohama" },
-  { name: "JU AKITA", fobYen: 89000, port: "Yokohama" },
-  { name: "JU AOMORI", fobYen: 103000, port: "Yokohama" },
-  { name: "JU CHIBA", fobYen: 71000, port: "Yokohama" },
-  { name: "JU CHIBA SODEGAURA", fobYen: 79000, port: "Yokohama" },
-  { name: "JU FUKUSHIMA", fobYen: 90000, port: "Yokohama" },
-  { name: "JU GUNMA", fobYen: 76000, port: "Yokohama" },
-  { name: "JU HOKKAIDO", fobYen: 93000, port: "Yokohama" },
-  { name: "JU HOKKAIDO HAKODATE", fobYen: 98000, port: "Yokohama" },
-  { name: "JU HOKKAIDO KITAMI", fobYen: 98000, port: "Yokohama" },
-  { name: "JU HOKKAIDO KUSHIRO", fobYen: 98000, port: "Yokohama" },
-  { name: "JU HOKKAIDO OBIHIRO", fobYen: 103000, port: "Yokohama" },
-  { name: "JU HOKKAIDO / ASAHIKAWA", fobYen: 98000, port: "Yokohama" },
-  { name: "JU IBARAKI", fobYen: 76000, port: "Yokohama" },
-  { name: "JU KANAGAWA", fobYen: 77000, port: "Yokohama" },
-  { name: "JU MIYAGI", fobYen: 80000, port: "Yokohama" },
-  { name: "JU NAGANO", fobYen: 82000, port: "Yokohama" },
-  { name: "JU NIIGATA", fobYen: 80000, port: "Yokohama" },
-  { name: "JU SAITAMA", fobYen: 72000, port: "Yokohama" },
-  { name: "JU SAPPORO MURORAN TOMAKOMAI", fobYen: 89000, port: "Yokohama" },
-  { name: "JU TOCHIGI", fobYen: 80000, port: "Yokohama" },
-  { name: "JU TOKYO", fobYen: 70000, port: "Yokohama" },
-  { name: "JU TOYAMA", fobYen: 75000, port: "Yokohama" },
-  { name: "JU YAMAGATA", fobYen: 86000, port: "Yokohama" },
-  { name: "JU YAMANASHI", fobYen: 80000, port: "Yokohama" },
-  { name: "LUM HOKKAIDO", fobYen: 89000, port: "Yokohama" },
-  { name: "LUM HOKKAIDO TOMAKOMAI", fobYen: 93000, port: "Yokohama" },
-  { name: "LUM TOKYO / NODA", fobYen: 81000, port: "Yokohama" },
-  { name: "LUM TOKYO CHIBA", fobYen: 81000, port: "Yokohama" },
-  { name: "LUM TOKYO CHIGASAKI", fobYen: 81000, port: "Yokohama" },
-  { name: "LUM TOKYO NASU", fobYen: 80000, port: "Yokohama" },
-  { name: "LUM TOKYO SENDAI", fobYen: 81000, port: "Yokohama" },
-  { name: "LUM TOKYO TOCHIGI", fobYen: 77000, port: "Yokohama" },
-  { name: "MIRIVE SAITAMA", fobYen: 74000, port: "Yokohama" },
-  { name: "NAA TOKYO", fobYen: 70000, port: "Yokohama" },
-  { name: "NAA TOKYO MORIOKA", fobYen: 95000, port: "Yokohama" },
-  { name: "NAA TOKYO NYUUSATSUKAI", fobYen: 76000, port: "Yokohama" },
-  { name: "NAA TOKYO SAKURA", fobYen: 77000, port: "Yokohama" },
-  { name: "NAA TOKYO TOHOKU", fobYen: 81000, port: "Yokohama" },
-  { name: "NISSAN PLAZASOL GIFU (NPS)", fobYen: 77000, port: "Yokohama" },
-  { name: "NISSAN PLAZASOL SENDAI (NPS)", fobYen: 81000, port: "Yokohama" },
-  { name: "NISSAN PLAZASOL TOKYO (NPS)", fobYen: 74000, port: "Yokohama" },
-  { name: "NISSAN PLAZASOL TOKYO CHIBA (NPS)", fobYen: 74000, port: "Yokohama" },
-  { name: "NISSAN PLAZASOL TOKYO OYAMA / TOCHIGI", fobYen: 77000, port: "Yokohama" },
-  { name: "NISSAN PLAZASOL TOKYO TOMAKOMAI (NPS)", fobYen: 89000, port: "Yokohama" },
-  { name: "ORIX ATSUGI", fobYen: 73000, port: "Yokohama" },
-  { name: "ORIX ATSUGI KISARAZU", fobYen: 74000, port: "Yokohama" },
-  { name: "ORIX ATSUGI OYAMA", fobYen: 76000, port: "Yokohama" },
-  { name: "ORIX ATSUGI TSUCHIURA", fobYen: 74000, port: "Yokohama" },
-  { name: "ORIX NAGOYA OYAMA", fobYen: 77000, port: "Yokohama" },
-  { name: "ORIX SENDAI", fobYen: 80000, port: "Yokohama" },
-  { name: "SAA SAPPORO", fobYen: 93000, port: "Yokohama" },
-  { name: "TAA HOKKAIDO", fobYen: 93000, port: "Yokohama" },
-  { name: "TAA KANTO", fobYen: 71000, port: "Yokohama" },
-  { name: "TAA KANTO HIDAKA", fobYen: 78000, port: "Yokohama" },
-  { name: "TAA KANTO KITA KANTO", fobYen: 77000, port: "Yokohama" },
-  { name: "TAA KANTO TAMA", fobYen: 78000, port: "Yokohama" },
-  { name: "TAA KANTO IBARAKI", fobYen: 77000, port: "Yokohama" },
-  { name: "TAA KANTO SAITAMA", fobYen: 75000, port: "Yokohama" },
-  { name: "TAA TOHOKU", fobYen: 80000, port: "Yokohama" },
-  { name: "TAA TOHOKU SENDAI", fobYen: 81000, port: "Yokohama" },
-  { name: "TAA TOHOKU MIYAGI", fobYen: 86000, port: "Yokohama" },
-  { name: "TAA YOKOHAMA", fobYen: 70000, port: "Yokohama" },
-  { name: "TAA YOKOHAMA ATSUGI", fobYen: 80000, port: "Yokohama" },
-  { name: "USS GUNMA", fobYen: 76000, port: "Yokohama" },
-  { name: "USS NIIGATA", fobYen: 80000, port: "Yokohama" },
-  { name: "USS SAITAMA", fobYen: 74000, port: "Yokohama" },
-  { name: "USS SAPPORO", fobYen: 90000, port: "Yokohama" },
-  { name: "USS TOHOKU", fobYen: 80000, port: "Yokohama" },
-  { name: "USS TOKYO", fobYen: 71000, port: "Yokohama" },
-  { name: "USS YOKOHAMA", fobYen: 67000, port: "Yokohama" },
-  { name: "YANASE&AUCNET", fobYen: 111000, port: "Yokohama" },
-  { name: "ZERO CAR SELECTION CHIBA", fobYen: 77000, port: "Yokohama" },
-  { name: "ZERO CAR SELECTION CHIBA (NIIGATA)", fobYen: 86000, port: "Yokohama" },
-  { name: "ZERO CAR SELECTION HOKKAIDO", fobYen: 96000, port: "Yokohama" },
-  { name: "ZERO CAR SELECTION SENDAI", fobYen: 80000, port: "Yokohama" },
-  { name: "ZERO CAR SELECTION SENDAI MORIOKA", fobYen: 93000, port: "Yokohama" },
-  { name: "ZERO CAR SELECTION SENDAI NIIGATA", fobYen: 80000, port: "Yokohama" },
-  { name: "ZERO CAR SELECTION SHONAN", fobYen: 75000, port: "Yokohama" },
-  { name: "ZIP TOKYO", fobYen: 73000, port: "Yokohama" },
-  // Порт Osaka
-  { name: "ARAI BAYSIDE KANSAI", fobYen: 81500, port: "Osaka" },
-  { name: "BAY AUC", fobYen: 81000, port: "Osaka" },
-  { name: "HAA KOBE", fobYen: 78000, port: "Osaka" },
-  { name: "HAA KOBE USS SHIKOKU", fobYen: 102000, port: "Osaka" },
-  { name: "HONDA KANSAI", fobYen: 78000, port: "Osaka" },
-  { name: "IAA OSAKA", fobYen: 81000, port: "Osaka" },
-  { name: "ISUZU KOBE", fobYen: 78000, port: "Osaka" },
-  { name: "JU HIROSHIMA", fobYen: 95000, port: "Osaka" },
-  { name: "JU MIE", fobYen: 80000, port: "Osaka" },
-  { name: "JU NARA", fobYen: 86000, port: "Osaka" },
-  { name: "JU SHIMANE", fobYen: 104000, port: "Osaka" },
-  { name: "KCAA KYOTO", fobYen: 87000, port: "Osaka" },
-  { name: "LAA OKAYAMA", fobYen: 88000, port: "Osaka" },
-  { name: "LAA OKAYAMA TOTTORI", fobYen: 105000, port: "Osaka" },
-  { name: "LAA SHIKOKU", fobYen: 102000, port: "Osaka" },
-  { name: "LUM KOBE", fobYen: 78000, port: "Osaka" },
-  { name: "LUM KOBE HIROSHIMA", fobYen: 94000, port: "Osaka" },
-  { name: "MIRIVE OSAKA (HANATEN OSAKA)", fobYen: 81000, port: "Osaka" },
-  { name: "NAA HIROSHIMA", fobYen: 95000, port: "Osaka" },
-  { name: "NAA OSAKA", fobYen: 81500, port: "Osaka" },
-  { name: "NISSAN PLAZASOL OSAKA (NPS)", fobYen: 85000, port: "Osaka" },
-  { name: "NOAA", fobYen: 81500, port: "Osaka" },
-  { name: "ORIX KOBE", fobYen: 78000, port: "Osaka" },
-  { name: "TAA HIROSHIMA", fobYen: 93000, port: "Osaka" },
-  { name: "TAA HYOUGO (LAA KANSAI)", fobYen: 78000, port: "Osaka" },
-  { name: "TAA KINKI", fobYen: 81000, port: "Osaka" },
-  { name: "TAA KINKI KYOTO", fobYen: 87000, port: "Osaka" },
-  { name: "TAA KINKI SHIGA", fobYen: 88500, port: "Osaka" },
-  { name: "TAA SHIKOKU", fobYen: 104000, port: "Osaka" },
-  { name: "TAA SHIKOKU EHIME", fobYen: 95000, port: "Osaka" },
-  { name: "USS KOBE", fobYen: 78000, port: "Osaka" },
-  { name: "USS OKAYAMA", fobYen: 87000, port: "Osaka" },
-  { name: "USS OKAYAMA SHIKOKU", fobYen: 104000, port: "Osaka" },
-  { name: "USS OSAKA", fobYen: 81000, port: "Osaka" },
-  { name: "ZERO CAR SELECTION OSAKA", fobYen: 81500, port: "Osaka" },
-  { name: "ZERO CAR SELECTION OSAKA HIROSHIMA", fobYen: 85000, port: "Osaka" },
-  { name: "ZIP OSAKA", fobYen: 78000, port: "Osaka" },
-  // Порт Nagoya
-  { name: "CAA CHUBU", fobYen: 70000, port: "Nagoya" },
-  { name: "CAA GIFU", fobYen: 70000, port: "Nagoya" },
-  { name: "HONDA NAGOYA", fobYen: 71000, port: "Nagoya" },
-  { name: "JU AICHI", fobYen: 70000, port: "Nagoya" },
-  { name: "JU FUKUI", fobYen: 77000, port: "Nagoya" },
-  { name: "JU GIFU", fobYen: 70000, port: "Nagoya" },
-  { name: "JU GIFU (TAKAYAMA)", fobYen: 70000, port: "Nagoya" },
-  { name: "JU ISHIKAWA", fobYen: 74000, port: "Nagoya" },
-  { name: "JU SHIZUOKA", fobYen: 75000, port: "Nagoya" },
-  { name: "LUM NAGOYA", fobYen: 73000, port: "Nagoya" },
-  { name: "LUM NAGOYA KANAZAWA", fobYen: 75000, port: "Nagoya" },
-  { name: "LUM NAGOYA OOGAKI", fobYen: 75000, port: "Nagoya" },
-  { name: "MIRIVE AICHI", fobYen: 74000, port: "Nagoya" },
-  { name: "NAA NAGOYA", fobYen: 71000, port: "Nagoya" },
-  { name: "NAA NAGOYA NYUUSATSUKAI", fobYen: 74000, port: "Nagoya" },
-  { name: "ORIX KOBE NAGOYA", fobYen: 73000, port: "Nagoya" },
-  { name: "ORIX NAGOYA", fobYen: 70000, port: "Nagoya" },
-  { name: "SAA HAMAMATSU", fobYen: 75000, port: "Nagoya" },
-  { name: "TAA CHUBU", fobYen: 71000, port: "Nagoya" },
-  { name: "TAA CHUBU AICHI", fobYen: 78000, port: "Nagoya" },
-  { name: "TAA CHUBU HOKURIKU", fobYen: 77000, port: "Nagoya" },
-  { name: "TAA CHUBU SHIZUOKA", fobYen: 77000, port: "Nagoya" },
-  { name: "USS HOKURIKU", fobYen: 74000, port: "Nagoya" },
-  { name: "USS NAGOYA", fobYen: 70000, port: "Nagoya" },
-  { name: "USS R NAGOYA", fobYen: 70000, port: "Nagoya" },
-  { name: "USS SHIZUOKA", fobYen: 77000, port: "Nagoya" },
-  { name: "ZERO CAR SELECTION CHUBU", fobYen: 76000, port: "Nagoya" },
-  // Порт Hakata
-  { name: "ARAI BAYSIDE OKINAWA", fobYen: 98000, port: "Hakata" },
-  { name: "HONDA KYUSHU", fobYen: 71000, port: "Hakata" },
-  { name: "ISUZU KYUSHU", fobYen: 83000, port: "Hakata" },
-  { name: "JU FUKUOKA", fobYen: 73000, port: "Hakata" },
-  { name: "JU FUKUOKA KAGOSHIMA", fobYen: 83000, port: "Hakata" },
-  { name: "JU KUMAMOTO", fobYen: 73000, port: "Hakata" },
-  { name: "JU MIYAZAKI", fobYen: 83000, port: "Hakata" },
-  { name: "JU NAGASAKI", fobYen: 87000, port: "Hakata" },
-  { name: "JU OITA", fobYen: 80000, port: "Hakata" },
-  { name: "JU OKINAWA", fobYen: 98000, port: "Hakata" },
-  { name: "JU YAMAGUCHI", fobYen: 77000, port: "Hakata" },
-  { name: "KCAA FUKUOKA", fobYen: 71000, port: "Hakata" },
-  { name: "KCAA MINAMIKYUSHU", fobYen: 80000, port: "Hakata" },
-  { name: "KCAA YAMAGUCHI", fobYen: 77000, port: "Hakata" },
-  { name: "LUM FUKUOKA / KITAKYUSHU", fobYen: 74000, port: "Hakata" },
-  { name: "LUM FUKUOKA OKINAWA", fobYen: 98000, port: "Hakata" },
-  { name: "NAA FUKUOKA", fobYen: 73000, port: "Hakata" },
-  { name: "NISSAN PLAZASOL FUKUOKA (NPS)", fobYen: 70000, port: "Hakata" },
-  { name: "ORIX FUKUOKA", fobYen: 73000, port: "Hakata" },
-  { name: "ORIX FUKUOKA OKINAWA", fobYen: 98000, port: "Hakata" },
-  { name: "TAA KYUSHU", fobYen: 70000, port: "Hakata" },
-  { name: "TAA MINAMIKYUSHU", fobYen: 80000, port: "Hakata" },
-  { name: "TAA MINAMIKYUSHU KAGOSHIMA", fobYen: 85000, port: "Hakata" },
-  { name: "USS FUKUOKA", fobYen: 73000, port: "Hakata" },
-  { name: "USS FUKUOKA KAGOSHIMA", fobYen: 80000, port: "Hakata" },
-  { name: "USS KYUSHU", fobYen: 71000, port: "Hakata" },
-  { name: "USS KYUSHU KAGOSHIMA", fobYen: 78000, port: "Hakata" },
-  { name: "ZERO CAR SELECTION HAKATA", fobYen: 74000, port: "Hakata" },
-  { name: "ZERO CAR SELECTION HAKATA KAGOSHIMA", fobYen: 80000, port: "Hakata" },
-  { name: "ZERO CAR SELECTION HAKATA KUMAMOTO", fobYen: 73000, port: "Hakata" },
-  { name: "ZERO CAR SELECTION OSAKA TOKUSHIMA", fobYen: 86000, port: "Hakata" },
-  // Прочее (Satelite)
-  { name: "LUM TOKYO OKINAWA", fobYen: 98000, port: "Satelite" },
-  { name: "TAA YOKOHAMA OKINAWA", fobYen: 98000, port: "Satelite" },
-];
-
 /**
  * Базовый URL этого файла (в момент первого синхронного запуска app.js).
  * В async-обработчиках document.currentScript уже null — без кэша resolveAppUrl ломается.
@@ -228,6 +25,7 @@ const APP_SCRIPT_URL = (() => {
 let latestCalculationSnapshot = null;
 let latestCalculationId = null;
 let currentCalculationConfig = DEFAULT_CALCULATION_CONFIG;
+let auctionOptions = [];
 
 function formatYen(n) {
   return `${formatInt(n)} ¥`;
@@ -413,6 +211,10 @@ async function loadCalculationConfig() {
   if (!resp.ok || !data || !data.ok || !data.config) {
     throw new Error(data && typeof data.error === "string" ? data.error : "Не удалось загрузить схему расчёта");
   }
+  if (!Array.isArray(data.auctions) || !data.auctions.length) {
+    throw new Error("Не удалось загрузить ставки FOB");
+  }
+  auctionOptions = data.auctions;
   applyCalculationConfig(data.config);
 }
 
@@ -908,7 +710,7 @@ function renderAuctionOptions(filterText = "") {
   const list = document.getElementById("auction-list");
   if (!list) return;
   const q = filterText.trim().toLowerCase();
-  const filtered = AUCTION_OPTIONS.filter((item) =>
+  const filtered = auctionOptions.filter((item) =>
     item.name.toLowerCase().includes(q)
   );
 
@@ -919,7 +721,12 @@ function renderAuctionOptions(filterText = "") {
     btn.className = "auction-modal__item";
     btn.dataset.name = item.name;
     btn.dataset.fob = String(item.fobYen);
-    btn.innerHTML = `<span>${item.name}</span><span class="auction-modal__fob">${formatInt(item.fobYen)} ¥</span>`;
+    const name = document.createElement("span");
+    name.textContent = item.name;
+    const price = document.createElement("span");
+    price.className = "auction-modal__fob";
+    price.textContent = `${formatInt(item.fobYen)} ¥`;
+    btn.append(name, price);
     list.appendChild(btn);
   });
 

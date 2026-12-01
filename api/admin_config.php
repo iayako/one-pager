@@ -13,6 +13,7 @@ try {
             'ok' => true,
             'config' => latest_draft_or_active_config($pdo),
             'activeConfig' => active_calculation_config($pdo),
+            'defaultAuctions' => default_auction_options(),
         ]);
     }
 

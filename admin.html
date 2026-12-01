@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css?v=6" />
-  <link rel="stylesheet" href="./admin.css?v=7" />
+  <link rel="stylesheet" href="./admin.css?v=8" />
 </head>
 <body>
   <main class="page admin-page">
@@ -90,7 +90,7 @@
         <p class="lead-form__status" id="manual-rates-status" aria-live="polite"></p>
       </section>
 
-      <section class="panel">
+      <section class="panel" id="calculation-version">
         <div class="admin-toolbar">
           <div>
             <h2 class="panel__title">Активная схема</h2>
@@ -107,6 +107,18 @@
           <span class="field__label">Название схемы</span>
           <input type="text" id="config-name" maxlength="160" />
         </label>
+        <p class="lead-form__status" id="admin-status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel">
+        <h2 class="panel__title">FOB по аукционам</h2>
+        <p class="admin-muted">Измените ставку в йенах, затем <a href="#calculation-version">сохраните и опубликуйте</a> черновик.</p>
+        <label class="field admin-fob-search">
+          <span class="field__label">Поиск по аукциону или порту</span>
+          <input type="search" id="auction-fob-search" />
+        </label>
+        <div class="admin-table admin-fob-table" id="auction-fob-table"></div>
+        <p class="admin-muted" id="auction-fob-empty" hidden>Аукционы не найдены.</p>
       </section>
 
       <section class="panel">
@@ -143,10 +155,9 @@
         <div class="admin-preview" id="preview-output">Нажмите «Проверить».</div>
       </section>
 
-      <p class="lead-form__status" id="admin-status" aria-live="polite"></p>
     </section>
   </main>
 
-  <script type="module" src="./admin.js?v=18"></script>
+  <script type="module" src="./admin.js?v=19"></script>
 </body>
 </html>
