@@ -22,8 +22,8 @@ if (!file_exists($configPath)) {
     exit;
 }
 
-/** @var array{host:string,port:int,name:string,user:string,password:string} $config */
-$config = require $configPath;
+/** @var array{host:string,port:int,name:string,user:string,password:string} $dbConfig */
+$dbConfig = require $configPath;
 
 $raw = file_get_contents('php://input');
 if ($raw === false || $raw === '') {
@@ -66,7 +66,7 @@ if (!is_array($payload)) {
 
 $inputs = $payload['inputs'] ?? null;
 $outputs = $payload['outputs'] ?? null;
-$config = $payload['config'] ?? null;
+$calculationConfig = $payload['config'] ?? null;
 
 if (!is_array($inputs) || !is_array($outputs)) {
     http_response_code(400);
@@ -80,8 +80,8 @@ if (!is_array($inputs) || !is_array($outputs)) {
 $inputsJson = json_encode($inputs, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 $outputsJson = json_encode($outputs, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 $configVersionId = null;
-if (is_array($config)) {
-    $rawVersionId = $config['versionId'] ?? null;
+if (is_array($calculationConfig)) {
+    $rawVersionId = $calculationConfig['versionId'] ?? null;
     if (is_int($rawVersionId) || (is_string($rawVersionId) && ctype_digit($rawVersionId))) {
         $tmp = (int) $rawVersionId;
         if ($tmp > 0) {
@@ -92,13 +92,13 @@ if (is_array($config)) {
 
 $dsn = sprintf(
     'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
-    $config['host'],
-    (int) $config['port'],
-    $config['name']
+    $dbConfig['host'],
+    (int) $dbConfig['port'],
+    $dbConfig['name']
 );
 
 try {
-    $pdo = new PDO($dsn, $config['user'], $config['password'], [
+    $pdo = new PDO($dsn, $dbConfig['user'], $dbConfig['password'], [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
