@@ -1,11 +1,11 @@
 import { DEFAULT_CALCULATION_CONFIG, computeCalculation } from "./calc-core.js?v=5";
+import { api } from "./admin-api.js?v=1";
 
 let currentConfig = structuredClone(DEFAULT_CALCULATION_CONFIG);
 let currentUser = null;
 let defaultAuctions = [];
 const MAX_FOB_YEN = 999999;
 const RATE_VARIABLE_KEYS = ["mntPerRub", "jpyMntRiskMarkup"];
-const CALC_STATS_GROUPS = ["auctions", "ages", "engines"];
 
 const excelSample = {
   auctionYen: 2113000,
@@ -33,23 +33,6 @@ function setStatus(id, message, kind = "") {
   if (kind === "error") el.classList.add("lead-form__status--error");
 }
 
-async function api(path, options = {}) {
-  const resp = await fetch(path, {
-    cache: "no-store",
-    credentials: "same-origin",
-    ...options,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      ...(options.headers || {}),
-    },
-  });
-  const data = await resp.json().catch(() => null);
-  if (!resp.ok || !data || data.ok !== true) {
-    throw new Error(data && typeof data.error === "string" ? data.error : "Ошибка API");
-  }
-  return data;
-}
-
 function cloneConfig(config) {
   const cloned = JSON.parse(JSON.stringify(config || DEFAULT_CALCULATION_CONFIG));
   cloned.variables = cloned.variables || {};
@@ -69,64 +52,7 @@ function renderShell() {
   $("auth-panel").hidden = authed;
   $("admin-workspace").hidden = !authed;
   $("btn-logout").hidden = !authed;
-  if (!authed) clearCalculationStats();
-}
-
-function clearCalculationStats() {
-  $("calc-stats-content").hidden = true;
-  $("calc-stats-total").textContent = "";
-  $("calc-stats-period").textContent = "";
-  CALC_STATS_GROUPS.forEach((group) => $(`calc-stats-${group}`).replaceChildren());
-  setStatus("calc-stats-status", "");
-}
-
-function renderCalculationStats(stats) {
-  $("calc-stats-total").textContent = formatInt(stats.total);
-  const first = stats.firstDate?.split("-").reverse().join(".");
-  const last = stats.lastDate?.split("-").reverse().join(".");
-  $("calc-stats-period").textContent = stats.total > 0
-    ? (first === last ? first : `${first} – ${last}`)
-    : "Расчётов пока нет.";
-  $("calc-stats-breakdown").hidden = stats.total === 0;
-
-  const percent = new Intl.NumberFormat("ru-RU", { style: "percent", maximumFractionDigits: 1 });
-  for (const group of CALC_STATS_GROUPS) {
-    const rows = stats[group].map(({ label, count }) => {
-      const share = count / stats.total;
-      const row = document.createElement("li");
-      row.className = "admin-stats__row";
-      const name = document.createElement("span");
-      name.textContent = label;
-      const value = document.createElement("strong");
-      value.className = "admin-stats__count";
-      value.textContent = `${formatInt(count)} · ${percent.format(share)}`;
-      const bar = document.createElement("div");
-      bar.className = "admin-stats__bar";
-      bar.setAttribute("aria-hidden", "true");
-      const fill = document.createElement("span");
-      fill.style.width = `${share * 100}%`;
-      bar.append(fill);
-      row.append(name, value, bar);
-      return row;
-    });
-    $(`calc-stats-${group}`).replaceChildren(...rows);
-  }
-  $("calc-stats-content").hidden = false;
-}
-
-async function loadCalculationStats() {
-  const user = currentUser;
-  clearCalculationStats();
-  setStatus("calc-stats-status", "Загрузка…");
-  try {
-    const { stats } = await api("./api/admin_calculation_stats.php");
-    if (user !== currentUser) return;
-    renderCalculationStats(stats);
-    setStatus("calc-stats-status", "");
-  } catch (err) {
-    if (user !== currentUser) return;
-    setStatus("calc-stats-status", err instanceof Error ? err.message : "Не удалось загрузить статистику.", "error");
-  }
+  $("admin-stats-link").hidden = !authed;
 }
 
 function renderConfig() {
@@ -616,7 +542,11 @@ function wireManualRates() {
 
 /** Загружает данные разделов после входа. */
 async function loadWorkspace() {
-  await Promise.all([loadManualRates(), loadConfig(), loadCalculationStats()]);
+  if (new URLSearchParams(location.search).get("view") === "stats") {
+    location.replace("./admin-stats.html");
+    return;
+  }
+  await Promise.all([loadManualRates(), loadConfig()]);
 }
 
 async function loadSession() {

@@ -63,7 +63,7 @@ function calculation_stats_auction_labels(): array
     ];
 }
 
-function summarize_calculation_stats(iterable $rows): array
+function summarize_calculation_stats(iterable $rows, array &$dailyCounts = []): array
 {
     $labels = [
         'auctions' => calculation_stats_auction_labels(),
@@ -80,6 +80,10 @@ function summarize_calculation_stats(iterable $rows): array
         $total += $count;
         $firstDate = min($firstDate ?? $row['first_date'], $row['first_date']);
         $lastDate = max($lastDate ?? $row['last_date'], $row['last_date']);
+        if (isset($row['calculation_day'])) {
+            $day = $row['calculation_day'];
+            $dailyCounts[$day] = ($dailyCounts[$day] ?? 0) + $count;
+        }
         foreach ($labels as $field => $names) {
             $code = strtoupper(trim((string) ($row[$field] ?? '')));
             $label = $names[$code] ?? (in_array($code, ['', 'NULL'], true) ? 'Не указано' : 'Вне справочника');
@@ -111,18 +115,101 @@ function summarize_calculation_stats(iterable $rows): array
     return ['total' => $total, 'firstDate' => $firstDate, 'lastDate' => $lastDate] + $counts;
 }
 
-function calculation_stats(PDO $pdo): array
+function calculation_stats_range(array $params, ?DateTimeImmutable $now = null): array
 {
-    $rows = $pdo->query(<<<'SQL'
-        SELECT JSON_UNQUOTE(JSON_EXTRACT(inputs_json, '$.auctionName')) AS auctions,
+    $tz = new DateTimeZone('Europe/Moscow');
+    $today = ($now ?? new DateTimeImmutable('now', $tz))->setTimezone($tz)->setTime(0, 0);
+    $period = $params['period'] ?? 'all';
+    if ($period === 'all') {
+        return ['from' => null, 'to' => null, 'today' => $today];
+    }
+    if (in_array($period, ['7', '30', '90'], true)) {
+        return ['from' => $today->modify('-' . ((int) $period - 1) . ' days'), 'to' => $today, 'today' => $today];
+    }
+    if ($period !== 'custom') {
+        throw new InvalidArgumentException('Выберите допустимый период.');
+    }
+
+    $parseDate = static function (mixed $value) use ($tz): ?DateTimeImmutable {
+        if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value)) {
+            return null;
+        }
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, $tz);
+        return $date && $date->format('Y-m-d') === $value ? $date : null;
+    };
+    $from = $parseDate($params['from'] ?? null);
+    $to = $parseDate($params['to'] ?? null);
+    if (!$from || !$to || $from->format('Y-m-d') < '2000-01-01' || $from > $to || $to > $today) {
+        throw new InvalidArgumentException('Укажите корректные даты. Начало должно быть не раньше 01.01.2000, окончание не позже сегодня.');
+    }
+    return ['from' => $from, 'to' => $to, 'today' => $today];
+}
+
+function calculation_stats_trend(array $dailyCounts, ?DateTimeImmutable $from, DateTimeImmutable $to): array
+{
+    if (!$from || $from > $to) {
+        return ['unit' => 'day', 'points' => []];
+    }
+    $days = $from->diff($to)->days + 1;
+    $unit = match (true) {
+        $days <= 42 => 'day',
+        $days <= 182 => 'week',
+        $days <= 1461 => 'month',
+        default => 'year',
+    };
+    $points = [];
+    for ($start = $from; $start <= $to; $start = $end->modify('+1 day')) {
+        $end = min($to, match ($unit) {
+            'day' => $start,
+            'week' => $start->modify('sunday this week'),
+            'month' => $start->modify('last day of this month'),
+            'year' => $start->setDate((int) $start->format('Y'), 12, 31),
+        });
+        $count = 0;
+        for ($day = $start; $day <= $end; $day = $day->modify('+1 day')) {
+            $count += $dailyCounts[$day->format('Y-m-d')] ?? 0;
+        }
+        $points[] = ['from' => $start->format('Y-m-d'), 'to' => $end->format('Y-m-d'), 'count' => $count];
+    }
+    return ['unit' => $unit, 'points' => $points];
+}
+
+function calculation_stats(PDO $pdo, ?array $range = null): array
+{
+    $range ??= calculation_stats_range([]);
+    // created_at хранится как TIMESTAMP. Границы сравниваем в UTC, а даты в отчёте — по Москве.
+    $pdo->exec("SET SESSION time_zone = '+00:00'");
+    $sql = <<<'SQL'
+        SELECT DATE(CONVERT_TZ(created_at, '+00:00', '+03:00')) AS calculation_day,
+            JSON_UNQUOTE(JSON_EXTRACT(inputs_json, '$.auctionName')) AS auctions,
             JSON_UNQUOTE(JSON_EXTRACT(inputs_json, '$.vehicleAge')) AS ages,
             JSON_UNQUOTE(JSON_EXTRACT(inputs_json, '$.engineType')) AS engines,
             COUNT(*) AS calculation_count,
-            DATE(MIN(created_at)) AS first_date,
-            DATE(MAX(created_at)) AS last_date
+            DATE(CONVERT_TZ(MIN(created_at), '+00:00', '+03:00')) AS first_date,
+            DATE(CONVERT_TZ(MAX(created_at), '+00:00', '+03:00')) AS last_date
         FROM calculation_log
-        GROUP BY auctions, ages, engines
-        SQL);
+        SQL;
+    $params = [];
+    if ($range['from'] !== null) {
+        $utc = new DateTimeZone('UTC');
+        $sql .= ' WHERE created_at >= ? AND created_at < ?';
+        $params = [
+            $range['from']->setTimezone($utc)->format('Y-m-d H:i:s'),
+            $range['to']->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s'),
+        ];
+    }
+    $stmt = $pdo->prepare($sql . ' GROUP BY calculation_day, auctions, ages, engines');
+    $stmt->execute($params);
 
-    return summarize_calculation_stats($rows);
+    $dailyCounts = [];
+    $stats = summarize_calculation_stats($stmt, $dailyCounts);
+    $from = $range['from'];
+    if ($from === null && $stats['firstDate'] !== null) {
+        $from = new DateTimeImmutable($stats['firstDate'], $range['today']->getTimezone());
+    }
+    $to = $range['to'] ?? $range['today'];
+    return $stats + [
+        'range' => ['from' => $from?->format('Y-m-d'), 'to' => $from ? $to->format('Y-m-d') : null],
+        'trend' => calculation_stats_trend($dailyCounts, $from, $to),
+    ];
 }

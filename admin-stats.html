@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow">
+  <title>Статистика расчётов УУС АВТО</title>
+  <link rel="icon" type="image/png" href="./assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./admin.css?v=10" />
+</head>
+<body>
+  <main class="page admin-page">
+    <header class="header">
+      <div class="header__text">
+        <h1>Статистика расчётов</h1>
+      </div>
+      <div class="header__actions">
+        <a class="btn btn--ghost" href="./admin.html">К настройкам</a>
+        <button type="button" class="btn btn--ghost" id="stats-logout" hidden>Выйти</button>
+      </div>
+    </header>
+
+    <p class="lead-form__status" id="calc-stats-status" role="status">Загрузка…</p>
+    <div class="admin-workspace" id="stats-workspace" hidden>
+      <section class="panel" aria-label="Период отчёта">
+        <form class="admin-stats__filters" id="stats-filter">
+          <label class="field">
+            <span class="field__label">Период</span>
+            <select id="stats-period" name="period">
+              <option value="all">За всё время</option>
+              <option value="7">Последние 7 дней</option>
+              <option value="30">Последние 30 дней</option>
+              <option value="90">Последние 90 дней</option>
+              <option value="custom">Выбрать даты</option>
+            </select>
+          </label>
+          <fieldset class="admin-stats__dates" id="stats-dates" aria-label="Границы периода" hidden disabled>
+            <label class="field">
+              <span class="field__label">С</span>
+              <input type="date" name="from" min="2000-01-01" required />
+            </label>
+            <label class="field">
+              <span class="field__label">По</span>
+              <input type="date" name="to" min="2000-01-01" required />
+            </label>
+          </fieldset>
+          <button type="submit" class="btn btn--primary" id="stats-apply">Показать</button>
+        </form>
+        <p class="admin-muted">Даты считаются по Москве.</p>
+      </section>
+
+      <div class="admin-workspace" id="calc-stats-content" hidden>
+        <section class="panel" aria-labelledby="calc-stats-trend-title">
+          <div class="admin-stats__summary">
+            <div>
+              <p class="admin-muted">Сохранено расчётов</p>
+              <strong class="admin-stats__total" id="calc-stats-total"></strong>
+            </div>
+            <p class="admin-muted" id="calc-stats-period"></p>
+          </div>
+          <p class="admin-muted" id="calc-stats-empty" hidden>За этот период расчётов нет.</p>
+          <div id="calc-stats-trend" hidden>
+            <div class="admin-stats__trend-heading">
+              <h2 class="panel__title" id="calc-stats-trend-title">Динамика расчётов</h2>
+              <p class="admin-muted" id="stats-trend-unit"></p>
+            </div>
+            <div class="admin-stats__chart" aria-hidden="true">
+              <div class="admin-stats__scale">
+                <span id="stats-chart-max"></span>
+                <span>0</span>
+              </div>
+              <div class="admin-stats__plot" id="stats-trend-plot"></div>
+              <div class="admin-stats__axis" id="stats-trend-axis"></div>
+            </div>
+            <details class="admin-tech-details admin-stats__trend-details">
+              <summary>Данные графика</summary>
+              <table class="admin-stats__trend-table">
+                <thead><tr><th scope="col">Период</th><th scope="col">Расчёты</th></tr></thead>
+                <tbody id="stats-trend-table"></tbody>
+              </table>
+            </details>
+          </div>
+        </section>
+
+        <div class="admin-stats__grid" id="calc-stats-breakdown">
+          <section class="admin-stats__card" aria-labelledby="calc-stats-auctions-title">
+            <h2 id="calc-stats-auctions-title">Популярные аукционы</h2>
+            <ul class="admin-stats__list" id="calc-stats-auctions"></ul>
+          </section>
+          <div class="admin-stats__stack">
+            <section class="admin-stats__card" aria-labelledby="calc-stats-ages-title">
+              <h2 id="calc-stats-ages-title">Возраст автомобиля</h2>
+              <ul class="admin-stats__list" id="calc-stats-ages"></ul>
+            </section>
+            <section class="admin-stats__card" aria-labelledby="calc-stats-engines-title">
+              <h2 id="calc-stats-engines-title">Тип двигателя</h2>
+              <ul class="admin-stats__list" id="calc-stats-engines"></ul>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="./admin-stats.js?v=1"></script>
+</body>
+</html>

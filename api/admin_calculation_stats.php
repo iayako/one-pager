@@ -21,7 +21,13 @@ try {
     admin_require_user($pdo);
     session_write_close();
 
-    api_json_response(['ok' => true, 'stats' => calculation_stats($pdo)]);
+    try {
+        $range = calculation_stats_range($_GET);
+    } catch (InvalidArgumentException $e) {
+        api_json_response(['ok' => false, 'error' => $e->getMessage()], 400);
+    }
+
+    api_json_response(['ok' => true, 'stats' => calculation_stats($pdo, $range)]);
 } catch (Throwable) {
     api_json_response(['ok' => false, 'error' => 'Не удалось загрузить статистику расчётов.'], 500);
 }
