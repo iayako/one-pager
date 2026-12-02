@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css?v=6" />
-  <link rel="stylesheet" href="./admin.css?v=8" />
+  <link rel="stylesheet" href="./admin.css?v=9" />
 </head>
 <body>
   <main class="page admin-page">
@@ -62,6 +62,36 @@
     </section>
 
     <section class="admin-workspace" id="admin-workspace" hidden>
+      <section class="panel admin-stats" aria-labelledby="calc-stats-title">
+        <h2 class="panel__title" id="calc-stats-title">Статистика расчётов</h2>
+        <p class="lead-form__status" id="calc-stats-status" role="status">Загрузка…</p>
+        <div id="calc-stats-content" hidden>
+          <div class="admin-stats__summary">
+            <div>
+              <p class="admin-muted">Сохранено расчётов</p>
+              <strong class="admin-stats__total" id="calc-stats-total"></strong>
+            </div>
+            <p class="admin-muted" id="calc-stats-period"></p>
+          </div>
+          <div class="admin-stats__grid" id="calc-stats-breakdown">
+            <section class="admin-stats__card" aria-labelledby="calc-stats-auctions-title">
+              <h3 id="calc-stats-auctions-title">Популярные аукционы</h3>
+              <ul class="admin-stats__list" id="calc-stats-auctions"></ul>
+            </section>
+            <div class="admin-stats__stack">
+              <section class="admin-stats__card" aria-labelledby="calc-stats-ages-title">
+                <h3 id="calc-stats-ages-title">Возраст автомобиля</h3>
+                <ul class="admin-stats__list" id="calc-stats-ages"></ul>
+              </section>
+              <section class="admin-stats__card" aria-labelledby="calc-stats-engines-title">
+                <h3 id="calc-stats-engines-title">Тип двигателя</h3>
+                <ul class="admin-stats__list" id="calc-stats-engines"></ul>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="panel admin-manual-rates" aria-labelledby="manual-rates-title">
         <h2 class="panel__title" id="manual-rates-title">Курс тугрика на сегодня</h2>
         <p class="admin-manual-rates__state" id="manual-rates-state">Загрузка…</p>
@@ -159,6 +189,6 @@
     </section>
   </main>
 
-  <script type="module" src="./admin.js?v=19"></script>
+  <script type="module" src="./admin.js?v=20"></script>
 </body>
 </html>
