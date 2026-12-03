@@ -2,7 +2,7 @@
  * Калькулятор по ТЗ: инвойс ¥/₽, комиссия АТБ, итог с таможней и лабораторией.
  */
 
-import { DEFAULT_CALCULATION_CONFIG, computeCalculation } from "./calc-core.js?v=5";
+import { DEFAULT_CALCULATION_CONFIG, computeCalculation, KW_PER_HP } from "./calc-core.js?v=6";
 
 const THEME_STORAGE_KEY = "calculator-theme";
 /**
@@ -90,6 +90,10 @@ function closeAuctionDialog(modal) {
 function readForm() {
   const form = document.getElementById("calc-form");
   const fd = new FormData(form);
+  const hybridType = fd.get("hybridType");
+  const electricPowerKw = fd.has("electricPowerKw") ? parseFormNumber(fd.get("electricPowerKw")) : null;
+  const power = parseFormNumber(fd.get("enginePower"));
+  const powerInKw = fd.get("enginePowerUnit") === "kw";
   return {
     yenPerUsd: parseFormNumber(fd.get("yenPerUsd")),
     rubPerUsd: parseFormNumber(fd.get("rubPerUsd")),
@@ -102,7 +106,10 @@ function readForm() {
     engineType: String(fd.get("engineType") || ""),
     auctionName: String(fd.get("auctionName") || ""),
     engineDisplacementCc: parseFormNumber(fd.get("engineDisplacementCc")),
-    enginePowerHp: parseFormNumber(fd.get("enginePowerHp")),
+    enginePowerHp: hybridType === "series" ? electricPowerKw / KW_PER_HP : powerInKw ? power / KW_PER_HP : power,
+    enginePowerKw: powerInKw ? power : null,
+    hybridType,
+    electricPowerKw,
     auctionYen: parseFormNumber(fd.get("auctionYen")),
     fobYen: parseFormNumber(fd.get("fobYen")),
     vanningYen: parseFormNumber(fd.get("vanningYen")),
@@ -115,11 +122,24 @@ function readForm() {
 
 function hasValue(el) {
   if (!el) return false;
+  if (el.matches(":disabled")) return true;
   if (el.tagName === "SELECT") return el.value !== "";
   return el.value.trim() !== "";
 }
 
 function updateProgressiveSteps() {
+  const hybrid = document.getElementById("engine-type").value === "hybrid";
+  const hybridType = document.getElementById("hybrid-type").value;
+  for (const [id, show] of [
+    ["hybrid-type-fields", hybrid],
+    ["engine-power-fields", !hybrid || hybridType === "other"],
+    ["electric-power-fields", hybrid && hybridType !== ""],
+  ]) {
+    const fieldset = document.getElementById(id);
+    fieldset.hidden = !show;
+    fieldset.disabled = !show;
+  }
+
   document.querySelectorAll(".progressive-step").forEach((step) => {
     const required = (step.dataset.requires || "")
       .split(",")
@@ -1003,7 +1023,16 @@ function wireFormListeners() {
       e.preventDefault();
       const data = readForm();
       if (!(data.usdMnt > 0 && data.jpyMnt > 0)) return;
-      render(data);
+      const status = document.getElementById("calc-status");
+      status.textContent = "";
+      try {
+        render(data);
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        status.textContent = error.message;
+        document.getElementById("results")?.classList.add("results--hidden");
+        return;
+      }
       const results = document.getElementById("results");
       if (results) results.classList.remove("results--hidden");
     });

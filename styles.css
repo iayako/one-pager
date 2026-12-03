@@ -304,6 +304,29 @@ h1 {
   opacity: 0.9;
 }
 
+.engine-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.engine-fields--power {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(5rem, auto);
+  gap: 0.6rem;
+  align-items: end;
+}
+
+.engine-fields[hidden] {
+  display: none;
+}
+
+.engine-fields .field__hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .grid--2 {
   grid-template-columns: 1fr;
 }
@@ -759,6 +782,17 @@ input::placeholder {
 .result-row--total {
   padding-top: 0.85rem;
   padding-bottom: 0.85rem;
+}
+
+.recycling-notice {
+  margin: 0.75rem 0 0;
+  padding: 0.65rem 0.8rem;
+  border-inline-start: 3px solid var(--accent-track);
+  border-radius: var(--radius-sm);
+  background: var(--accent-track-dim);
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.45;
 }
 
 .result-row--total dt {

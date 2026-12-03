@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=10" />
+  <link rel="stylesheet" href="./styles.css?v=11" />
 </head>
 <body>
   <div class="page">
@@ -82,8 +82,8 @@
               <span class="field__label">Возраст автомобиля</span>
               <select name="vehicleAge" id="vehicle-age" required>
                 <option value="">Выберите</option>
-                <option value="under3">Младше 3 лет</option>
-                <option value="3to5">От 3 до 5 лет</option>
+                <option value="under3">До 3 лет включительно</option>
+                <option value="3to5">Старше 3 лет, до 5 лет включительно</option>
                 <option value="over5">Старше 5 лет</option>
               </select>
             </label>
@@ -123,28 +123,49 @@
                 placeholder="Например, 2000"
               />
             </label>
-            <label class="field">
-              <span class="field__label">Мощность, л.с.</span>
-              <input
-                type="number"
-                name="enginePowerHp"
-                id="engine-hp"
-                step="any"
-                min="0"
-                required
-                placeholder="Например, 150"
-              />
-            </label>
+            <fieldset class="engine-fields" id="hybrid-type-fields" hidden disabled>
+              <label class="field">
+                <span class="field__label">Тип гибрида по документам</span>
+                <select name="hybridType" id="hybrid-type" required>
+                  <option value="">Выберите</option>
+                  <option value="series">Последовательный</option>
+                  <option value="other">Другой тип (параллельный, смешанный)</option>
+                </select>
+              </label>
+            </fieldset>
+            <fieldset class="engine-fields engine-fields--power" id="engine-power-fields">
+              <label class="field">
+                <span class="field__label">Мощность ДВС по документам</span>
+                <input type="number" name="enginePower" id="engine-hp" step="any" min="0.01"
+                  inputmode="decimal" required placeholder="Например, 150" />
+              </label>
+              <label class="field">
+                <span class="field__label">Единица</span>
+                <select name="enginePowerUnit" aria-label="Единица мощности ДВС">
+                  <option value="hp">л. с.</option>
+                  <option value="kw">кВт</option>
+                </select>
+              </label>
+            </fieldset>
+            <fieldset class="engine-fields" id="electric-power-fields" hidden disabled>
+              <label class="field">
+                <span class="field__label">Макс. 30-минутная мощность электродвигателей, кВт</span>
+                <input type="number" name="electricPowerKw" id="electric-power-kw" step="any" min="0.01"
+                  inputmode="decimal" required aria-describedby="electric-power-hint" />
+                <span class="field__hint" id="electric-power-hint">Укажите мощность из ЭПТС или СБКТС. Для нескольких тяговых электродвигателей укажите сумму.</span>
+              </label>
+            </fieldset>
           </div>
         </div>
       </section>
 
       <div
         class="form__submit-wrap progressive-step is-hidden"
-        data-requires="auction-yen,vehicle-age,engine-type,auction-name,engine-cc,engine-hp,usd-mnt,jpy-mnt,mnt-per-rub,rub-per-eur"
+        data-requires="auction-yen,vehicle-age,engine-type,auction-name,engine-cc,hybrid-type,engine-hp,electric-power-kw,usd-mnt,jpy-mnt,mnt-per-rub,rub-per-eur"
       >
         <button type="submit" class="btn btn--primary" id="btn-calc">Рассчитать</button>
       </div>
+      <p class="lead-form__status lead-form__status--error" id="calc-status" role="status"></p>
     </form>
 
     <section class="results results--hidden" id="results" aria-live="polite">
@@ -192,6 +213,7 @@
               <dd id="out-grand-track">—</dd>
             </div>
           </dl>
+          <p class="recycling-notice">В итог включён утильсбор по ставкам 2027 года. Если оплатить утильсбор до 1 января 2027 года, сумма может отличаться</p>
         </article>
       </div>
 
@@ -316,6 +338,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="./app.js?v=24"></script>
+  <script type="module" src="./app.js?v=25"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { DEFAULT_CALCULATION_CONFIG, computeCalculation } from "./calc-core.js?v=5";
+import { DEFAULT_CALCULATION_CONFIG, computeCalculation } from "./calc-core.js?v=6";
 import { api } from "./admin-api.js?v=1";
 
 let currentConfig = structuredClone(DEFAULT_CALCULATION_CONFIG);

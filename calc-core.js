@@ -3,6 +3,11 @@
  * Общая для браузера (app.js) и Node-тестов.
  */
 
+import { recyclingFeeRub } from "./recycling-fee.js?v=1";
+
+export { recyclingFeeRub };
+export { KW_PER_HP } from "./recycling-fee.js?v=1";
+
 /** Доп. комиссия аукциона от цены авто (¥), таблица от клиента (сентябрь 2026) */
 export function auctionCommissionYen(auctionPrice) {
   const p = Number(auctionPrice);
@@ -147,22 +152,6 @@ export function importDutyAgeRub(vehicleAge, data, engineCc, customsValueRub) {
 }
 
 /**
- * Утилизационный сбор для физлиц (личное пользование). Мощность — в **л.с.**.
- * Базовая сумма до 160 л.с. зависит от возраста авто:
- *  - до 3 лет — **3 400 ₽** (20 000 × 0,17);
- *  - 3 года и старше — **5 200 ₽** (20 000 × 0,26, пример из ТЗ).
- * Свыше 160 л.с. — оценка по нарастающей шкале от базовой суммы (уточняйте у брокера).
- */
-export function recyclingFeeRub(engineHp, vehicleAge) {
-  const hp = Number(engineHp);
-  if (!Number.isFinite(hp) || hp <= 0) return 0;
-  const baseFee = vehicleAge === "under3" ? 3400 : 5200;
-  if (hp <= 160) return baseFee;
-  const over = hp - 160;
-  return Math.round(baseFee * (1 + (over / 160) ** 2 * 12));
-}
-
-/**
  * Таможенный платёж, пошлина и утилизационный сбор — разбивка и итог, ₽ — по ТЗ.
  * Зависит от инвойса ¥ (Train/Track дают разную таможенную стоимость и сбор за оформление).
  */
@@ -175,7 +164,7 @@ export function customsBlockBreakdown(data, invoiceYen) {
     data.engineDisplacementCc,
     cv
   );
-  const recycling = recyclingFeeRub(data.enginePowerHp, data.vehicleAge);
+  const recycling = recyclingFeeRub(data);
   return {
     customsValueRub: cv,
     clearanceFeeRub: fee,
