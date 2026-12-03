@@ -26,6 +26,13 @@ test("age options put exactly three years in the younger bracket", () => {
   assert.equal(fee({ enginePowerHp: 160, vehicleAge: "3to5" }), 5_200);
 });
 
+test("the 2027 notice is beside the total and the assets are versioned", () => {
+  const form = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(form, /id="out-grand-track"[\s\S]*?<p class="recycling-notice">В итог включён утильсбор по ставкам 2027 года\. Если оплатить утильсбор до 1 января 2027 года, сумма может отличаться<\/p>/);
+  assert.match(form, /app\.js\?v=\d+/);
+  assert.match(form, /styles\.css\?v=\d+/);
+});
+
 test("power edges 160/161 hp and the statutory intervals in kW", () => {
   assert.equal(fee({ enginePowerHp: 160 }), 3_400);
   assert.equal(fee({ enginePowerHp: 161 }), 990_000);
