@@ -28,7 +28,8 @@ function calculation_stats_row(?string $auction, ?string $age, ?string $engine, 
 }
 
 $empty = ['total' => 0, 'firstDate' => null, 'lastDate' => null, 'auctions' => [], 'ages' => [], 'engines' => []];
-expect_calculation_stats(summarize_calculation_stats([]), $empty);
+expect_calculation_stats(array_intersect_key(summarize_calculation_stats([]), $empty), $empty);
+expect_calculation_stats(summarize_calculation_stats([])['trackPrice'], ['median' => null, 'count' => 0]);
 
 $rows = [
     calculation_stats_row(' USS Tokyo ', '3to5', 'gasoline', 3, '2026-12-01'),
@@ -110,6 +111,44 @@ foreach (['week' => '-89 days', 'month' => '-240 days', 'year' => '-5 years'] as
     expect_calculation_stats($trend['points'][0]['from'], $from->format('Y-m-d'));
     expect_calculation_stats($trend['points'][array_key_last($trend['points'])]['to'], '2026-12-02');
     expect_calculation_stats(array_sum(array_column($trend['points'], 'count')), $stats['total']);
+}
+
+$reportRows = [
+    calculation_stats_row('USS Tokyo', '3to5', 'gasoline', 2, '2026-12-01')
+        + ['auction_price' => '600000', 'track_price' => '1500000'],
+    calculation_stats_row('USS Tokyo', '3to5', 'gasoline', 1, '2026-12-01')
+        + ['auction_price' => '1800000', 'track_price' => '3000000'],
+    calculation_stats_row('NPS Osaka', 'over5', 'hybrid', 1, '2026-12-01')
+        + ['auction_price' => '1200000', 'track_price' => '1000000'],
+    calculation_stats_row('NPS Osaka', 'over5', 'hybrid', 2, '2026-12-01')
+        + ['auction_price' => 'invalid', 'track_price' => '0'],
+];
+$report = summarize_calculation_stats($reportRows);
+expect_calculation_stats($report['auctionPrice'], ['median' => 900000, 'count' => 4]);
+expect_calculation_stats($report['trackPrice'], ['median' => 1500000, 'count' => 4]);
+expect_calculation_stats(array_column($report['budgets'], 'count'), [0, 1, 2, 0, 1]);
+expect_calculation_stats($report['segments'], [
+    ['age' => '3to5', 'engine' => 'gasoline', 'count' => 3, 'track' => ['median' => 1500000, 'count' => 3]],
+    ['age' => 'over5', 'engine' => 'hybrid', 'count' => 3, 'track' => ['median' => 1000000, 'count' => 1]],
+]);
+
+$previous = calculation_stats_previous_range($range);
+expect_calculation_stats($previous['from']->format('Y-m-d'), '2026-11-19');
+expect_calculation_stats($previous['to']->format('Y-m-d'), '2026-11-25');
+expect_calculation_stats($previous['until']->format('Y-m-d H:i:sP'), '2026-11-25 00:30:00+03:00');
+$older = calculation_stats_range(['period' => 'custom', 'from' => '2026-11-15', 'to' => '2026-11-20'], $now);
+expect_calculation_stats($older['until']->format('Y-m-d H:i:sP'), '2026-11-21 00:00:00+03:00');
+expect_calculation_stats(calculation_stats_previous_range($older)['until']->format('Y-m-d H:i:sP'), '2026-11-15 00:00:00+03:00');
+$trend = calculation_stats_trend($daily, $range['from'], $range['to'], ['2026-11-25' => 4]);
+expect_calculation_stats($trend['points'][6]['previousCount'], 4);
+expect_calculation_stats(array_sum(array_column($trend['points'], 'previousCount')), 4);
+
+expect_calculation_stats(calculation_stats_filters(['age' => '3to5', 'engine' => 'hybrid']), ['age' => '3to5', 'engine' => 'hybrid']);
+try {
+    calculation_stats_filters(['age' => ['3to5']]);
+    throw new RuntimeException('Invalid segment was accepted.');
+} catch (InvalidArgumentException) {
+    // Expected.
 }
 
 echo "Calculation statistics tests passed\n";

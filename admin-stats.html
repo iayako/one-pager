@@ -11,12 +11,13 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css?v=6" />
   <link rel="stylesheet" href="./admin.css?v=10" />
+  <link rel="stylesheet" href="./admin-stats.css?v=1" />
 </head>
 <body>
-  <main class="page admin-page">
-    <header class="header">
+  <main class="page admin-page broker-report">
+    <header class="header broker-report__header">
       <div class="header__text">
-        <h1>Статистика расчётов</h1>
+        <h1>Аналитика расчётов</h1>
       </div>
       <div class="header__actions">
         <a class="btn btn--ghost" href="./admin.html">К настройкам</a>
@@ -31,10 +32,10 @@
           <label class="field">
             <span class="field__label">Период</span>
             <select id="stats-period" name="period">
-              <option value="all">За всё время</option>
               <option value="7">Последние 7 дней</option>
-              <option value="30">Последние 30 дней</option>
+              <option value="30" selected>Последние 30 дней</option>
               <option value="90">Последние 90 дней</option>
+              <option value="all">За всё время</option>
               <option value="custom">Выбрать даты</option>
             </select>
           </label>
@@ -48,26 +49,66 @@
               <input type="date" name="to" min="2000-01-01" required />
             </label>
           </fieldset>
+          <label class="field">
+            <span class="field__label">Возраст авто</span>
+            <select id="stats-age" name="age">
+              <option value="">Любой возраст</option>
+              <option value="under3">Младше 3 лет</option>
+              <option value="3to5">От 3 до 5 лет</option>
+              <option value="over5">Старше 5 лет</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field__label">Двигатель</span>
+            <select id="stats-engine" name="engine">
+              <option value="">Любой двигатель</option>
+              <option value="gasoline">Бензиновый</option>
+              <option value="hybrid">Гибрид</option>
+            </select>
+          </label>
           <button type="submit" class="btn btn--primary" id="stats-apply">Показать</button>
+          <button type="button" class="btn btn--ghost" id="stats-reset">Сбросить</button>
         </form>
-        <p class="admin-muted">Даты считаются по Москве.</p>
+        <div class="broker-report__period">
+          <p id="calc-stats-period"></p>
+          <p id="stats-comparison-period"></p>
+        </div>
+        <p class="broker-report__coverage" id="stats-coverage" hidden></p>
       </section>
 
       <div class="admin-workspace" id="calc-stats-content" hidden>
-        <section class="panel" aria-labelledby="calc-stats-trend-title">
-          <div class="admin-stats__summary">
-            <div>
-              <p class="admin-muted">Сохранено расчётов</p>
-              <strong class="admin-stats__total" id="calc-stats-total"></strong>
-            </div>
-            <p class="admin-muted" id="calc-stats-period"></p>
+        <section class="broker-report__metrics" aria-label="Показатели за период">
+          <div class="panel broker-report__metric">
+            <h2>Сохранено расчётов</h2>
+            <strong id="calc-stats-total"></strong>
+            <p id="calc-stats-total-note"></p>
           </div>
-          <p class="admin-muted" id="calc-stats-empty" hidden>За этот период расчётов нет.</p>
-          <div id="calc-stats-trend" hidden>
+          <div class="panel broker-report__metric">
+            <h2>Получено заявок</h2>
+            <strong id="stats-leads"></strong>
+            <p id="stats-leads-note"></p>
+          </div>
+          <div class="panel broker-report__metric">
+            <h2>Медианная цена на аукционе</h2>
+            <strong id="stats-auction-price"></strong>
+            <p id="stats-auction-price-note"></p>
+          </div>
+          <div class="panel broker-report__metric">
+            <h2>Медианный бюджет под ключ</h2>
+            <strong id="stats-track-price"></strong>
+            <p id="stats-track-price-note"></p>
+          </div>
+        </section>
+        <div class="broker-report__overview">
+          <section class="panel" id="calc-stats-trend" aria-labelledby="calc-stats-trend-title" hidden>
             <div class="admin-stats__trend-heading">
               <h2 class="panel__title" id="calc-stats-trend-title">Динамика расчётов</h2>
               <p class="admin-muted" id="stats-trend-unit"></p>
             </div>
+            <ul class="broker-report__legend">
+              <li>Выбранный период</li>
+              <li id="stats-previous-legend" hidden>Предыдущий период</li>
+            </ul>
             <div class="admin-stats__chart" aria-hidden="true">
               <div class="admin-stats__scale">
                 <span id="stats-chart-max"></span>
@@ -79,10 +120,27 @@
             <details class="admin-tech-details admin-stats__trend-details">
               <summary>Данные графика</summary>
               <table class="admin-stats__trend-table">
-                <thead><tr><th scope="col">Период</th><th scope="col">Расчёты</th></tr></thead>
+                <thead><tr><th scope="col">Даты</th><th scope="col">Расчёты</th><th scope="col" id="stats-previous-column" hidden>До этого</th></tr></thead>
                 <tbody id="stats-trend-table"></tbody>
               </table>
             </details>
+          </section>
+
+          <section class="panel broker-report__budget" id="stats-budget" aria-labelledby="stats-budget-title">
+            <h2 class="panel__title" id="stats-budget-title">Бюджет под ключ</h2>
+            <p class="admin-muted" id="stats-budget-sample"></p>
+            <ul class="admin-stats__list" id="stats-budgets"></ul>
+          </section>
+        </div>
+
+        <section class="panel" id="stats-segments" aria-labelledby="stats-segments-title" hidden>
+          <h2 class="panel__title" id="stats-segments-title">Возраст × двигатель</h2>
+          <p class="admin-muted">Выберите связку, чтобы посмотреть её динамику, бюджет и аукционы.</p>
+          <div class="broker-report__table-wrap">
+            <table class="admin-stats__trend-table broker-report__segments">
+              <thead><tr><th scope="col">Сегмент</th><th scope="col">Расчёты</th><th scope="col">Медиана под ключ</th></tr></thead>
+              <tbody id="stats-segments-body"></tbody>
+            </table>
           </div>
         </section>
 
@@ -102,9 +160,10 @@
             </section>
           </div>
         </div>
+        <p class="panel admin-muted broker-report__notes" id="stats-notes"></p>
       </div>
     </div>
   </main>
-  <script type="module" src="./admin-stats.js?v=1"></script>
+  <script type="module" src="./admin-stats.js?v=2"></script>
 </body>
 </html>
