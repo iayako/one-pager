@@ -87,6 +87,8 @@ function normalize_calculation_config(array $config, ?int $versionId = null): ar
     $defaultRows = $defaultConfig['resultRows'] ?? [];
     $rows = $config['resultRows'] ?? [];
     $config['resultRows'] = is_array($rows) ? array_replace_recursive($defaultRows, $rows) : $defaultRows;
+    // В старых опубликованных версиях все три платежа имели одну подпись.
+    unset($config['resultRows']['customs']);
     return $config;
 }
 

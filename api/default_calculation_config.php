@@ -41,8 +41,16 @@ return [
             'label' => 'Оплата по инвойсу в рублях с комиссией посредника, ₽',
             'description' => '',
         ],
-        'customs' => [
-            'label' => 'Таможенный платёж, пошлина и утилизационный сбор, ₽',
+        'clearanceFeeRub' => [
+            'label' => 'Таможенный сбор за оформление, ₽',
+            'description' => '',
+        ],
+        'importDutyRub' => [
+            'label' => 'Таможенная пошлина, ₽',
+            'description' => '',
+        ],
+        'recyclingFeeRub' => [
+            'label' => 'Утилизационный сбор, ₽',
             'description' => '',
         ],
         'lab' => [

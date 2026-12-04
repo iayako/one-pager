@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { computeCalculation, recyclingFeeRub } from "../calc-core.js";
+import {
+  computeCalculation, customsClearanceFeeRub, DEFAULT_CALCULATION_CONFIG, importDutyUnder3Rub, recyclingFeeRub,
+} from "../calc-core.js";
 
 const gasoline = {
   engineType: "gasoline",
@@ -11,6 +13,27 @@ const gasoline = {
 };
 
 const fee = (changes = {}) => recyclingFeeRub({ ...gasoline, ...changes });
+
+test("the three Russian customs payments have separate result rows with recycling directly after duty", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const rows = [...html.matchAll(/<dt>([^<]+)<\/dt>\s*<dd id="([^"]+)"/g)];
+  const first = rows.findIndex(([, , id]) => id === "out-clearance-track");
+  assert.notEqual(first, -1);
+  const configRows = DEFAULT_CALCULATION_CONFIG.resultRows;
+  assert.deepEqual(rows.slice(first, first + 3).map(([, label, id]) => [label, id]), [
+    [configRows.clearanceFeeRub.label, "out-clearance-track"],
+    [configRows.importDutyRub.label, "out-duty-track"],
+    [configRows.recyclingFeeRub.label, "out-recycling-track"],
+  ]);
+  assert.doesNotMatch(html, /id="out-customs-track"/);
+});
+
+test("reference customs calculation for a declared value of 2,344,335 RUB", () => {
+  const value = 2_344_335;
+  assert.equal(customsClearanceFeeRub(value), 13_541);
+  assert.equal(importDutyUnder3Rub(value, 89.9289, 1986), 1_125_281);
+  assert.equal(fee({ enginePowerHp: 171, engineDisplacementCc: 1986 }), 990_000);
+});
 
 test("2027 control case: gasoline, 1998 cc, 180 hp", () => {
   assert.equal(fee(), 990_000);

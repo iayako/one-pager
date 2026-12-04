@@ -2,7 +2,7 @@
  * Калькулятор по ТЗ: инвойс ¥/₽, комиссия АТБ, итог с таможней и лабораторией.
  */
 
-import { DEFAULT_CALCULATION_CONFIG, computeCalculation, KW_PER_HP } from "./calc-core.js?v=6";
+import { DEFAULT_CALCULATION_CONFIG, computeCalculation, KW_PER_HP } from "./calc-core.js?v=7";
 
 const THEME_STORAGE_KEY = "calculator-theme";
 /**
@@ -198,7 +198,9 @@ function applyResultRowLabels(config) {
     rubInvoiceMntEquivalent: ["out-rub-invoice-train-yen", "out-rub-invoice-track-yen"],
     invoiceMnt: ["out-invoice-yen-train", "out-invoice-yen-track"],
     invoiceRub: ["out-invoice-rub-train", "out-invoice-rub-track"],
-    customs: ["out-customs-train", "out-customs-track"],
+    clearanceFeeRub: ["out-clearance-track"],
+    importDutyRub: ["out-duty-track"],
+    recyclingFeeRub: ["out-recycling-track"],
     lab: ["out-lab-train", "out-lab-track"],
     grandTotal: ["out-grand-train", "out-grand-track"],
   };
@@ -703,7 +705,9 @@ function render(data) {
   document.getElementById("out-rub-invoice-track-yen").textContent = formatMnt(o.rubInvoiceMntEquivalent);
   document.getElementById("out-invoice-yen-track").textContent = formatMnt(o.payableMntTrack);
   document.getElementById("out-invoice-rub-track").textContent = formatRub(o.bankTrack.totalRub);
-  document.getElementById("out-customs-track").textContent = formatRub(o.customsTrack.totalRub);
+  document.getElementById("out-clearance-track").textContent = formatRub(o.customsTrack.clearanceFeeRub);
+  document.getElementById("out-duty-track").textContent = formatRub(o.customsTrack.importDutyRub);
+  document.getElementById("out-recycling-track").textContent = formatRub(o.customsTrack.recyclingFeeRub);
   document.getElementById("out-lab-track").textContent = formatRub(o.labRub);
   document.getElementById("out-grand-track").textContent = formatRub(o.grandTotalTrackRub);
 
