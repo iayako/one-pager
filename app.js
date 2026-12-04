@@ -2,7 +2,7 @@
  * Калькулятор по ТЗ: инвойс ¥/₽, комиссия АТБ, итог с таможней и лабораторией.
  */
 
-import { DEFAULT_CALCULATION_CONFIG, computeCalculation, KW_PER_HP } from "./calc-core.js?v=7";
+import { DEFAULT_CALCULATION_CONFIG, computeCalculation, KW_PER_HP } from "./calc-core.js?v=8";
 
 const THEME_STORAGE_KEY = "calculator-theme";
 /**

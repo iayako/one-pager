@@ -48,15 +48,6 @@ export function invoiceRubWithBankFee(invoiceYen, rubPerYen) {
   return { baseRub, feeRub, totalRub: baseRub + feeRub };
 }
 
-/** Таможенная стоимость в ₽: инвойс ¥ × курс ₽/¥ (АТБ), по ТЗ */
-export function customsValueRubFromInvoice(invoiceYen, rubPerYen) {
-  const y = Number(invoiceYen);
-  const r = Number(rubPerYen);
-  if (!Number.isFinite(y) || y <= 0) return 0;
-  if (!Number.isFinite(r) || r <= 0) return 0;
-  return Math.round(y * r);
-}
-
 /**
  * Таможенный сбор за оформление (постановление, диапазоны по таможенной стоимости в ₽).
  * Тексты ставок — из ТЗ (пример: 1 280 511 ₽ → 13 541 ₽).
@@ -151,31 +142,26 @@ export function importDutyAgeRub(vehicleAge, data, engineCc, customsValueRub) {
   return Math.round(cc * eurPerCc * eurRate);
 }
 
-/**
- * Таможенный платёж, пошлина и утилизационный сбор — разбивка и итог, ₽ — по ТЗ.
- * Зависит от инвойса ¥ (Train/Track дают разную таможенную стоимость и сбор за оформление).
- */
-export function customsBlockBreakdown(data, invoiceYen) {
-  const cv = customsValueRubFromInvoice(invoiceYen, data.rubPerYen);
-  const fee = customsClearanceFeeRub(cv);
+/** Для каждого маршрута UUS Auto указывает стоимость по рублёвому инвойсу с комиссией посредника. */
+function customsForInvoiceRub(data, customsValueRub) {
+  if (!Number.isFinite(customsValueRub) || customsValueRub <= 0) {
+    throw new RangeError("Для расчёта таможенных платежей нужна положительная сумма инвойса в рублях.");
+  }
+  const fee = customsClearanceFeeRub(customsValueRub);
   const duty = importDutyAgeRub(
     data.vehicleAge,
     data,
     data.engineDisplacementCc,
-    cv
+    customsValueRub
   );
   const recycling = recyclingFeeRub(data);
   return {
-    customsValueRub: cv,
+    customsValueRub,
     clearanceFeeRub: fee,
     importDutyRub: duty,
     recyclingFeeRub: recycling,
     totalRub: fee + duty + recycling,
   };
-}
-
-export function customsBlockTotalRub(data, invoiceYen) {
-  return customsBlockBreakdown(data, invoiceYen).totalRub;
 }
 
 export function japanYenTotal(auctionYen, fobYen, vanningYen, commissionYen) {
@@ -595,9 +581,8 @@ export function computeCalculation(data, config = DEFAULT_CALCULATION_CONFIG) {
     feeRub: roundByMode(agentFeeRub, "nearest"),
     totalRub: roundByMode(Number(v.invoiceRubTrack), "nearest"),
   };
-  const customsData = { ...data, rubPerYen: v.rubPerYen };
-  const customsTrain = customsBlockBreakdown(customsData, invoiceYenTrain);
-  const customsTrack = customsBlockBreakdown(customsData, invoiceYenTrack);
+  const customsTrain = customsForInvoiceRub(data, bankTrain.totalRub);
+  const customsTrack = customsForInvoiceRub(data, bankTrack.totalRub);
   const lab = Number.isFinite(Number(v.labRub)) ? Number(v.labRub) : 0;
   const grandTrain = bankTrain.totalRub + customsTrain.totalRub + lab;
   const grandTrack = bankTrack.totalRub + customsTrack.totalRub + lab;

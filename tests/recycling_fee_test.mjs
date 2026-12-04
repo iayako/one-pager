@@ -35,10 +35,63 @@ test("reference customs calculation for a declared value of 2,344,335 RUB", () =
   assert.equal(fee({ enginePowerHp: 171, engineDisplacementCc: 1986 }), 990_000);
 });
 
+const hokkaido = {
+  ...gasoline, engineDisplacementCc: 1986, enginePowerHp: 171,
+  auctionYen: 3_600_000, fobYen: 98_000, usdMnt: 3613, jpyMnt: 22.64,
+  rubPerEur: 89.9289, mntPerRub: 42.8, trackCarrierUsd: 650,
+};
+
+test("HONDA HOKKAIDO: use the payable invoice with agent commission for each route", () => {
+  const { outputs: o } = computeCalculation(hokkaido);
+  assert.equal(o.bankTrack.totalRub, 2_344_335);
+  assert.deepEqual(o.customsTrack, {
+    customsValueRub: 2_344_335, clearanceFeeRub: 13_541, importDutyRub: 1_125_281,
+    recyclingFeeRub: 990_000, totalRub: 2_128_822,
+  });
+  assert.equal(o.grandTotalTrackRub, 4_513_157);
+  assert.equal(o.customsTrain.customsValueRub, o.bankTrain.totalRub);
+  assert.notEqual(o.bankTrain.totalRub, o.bankTrack.totalRub);
+  assert.equal(o.customsTrain.importDutyRub, Math.round(o.bankTrain.totalRub * 0.48));
+});
+
+test("commission can change the clearance bracket and the minimum duty per cc", () => {
+  const config = structuredClone(DEFAULT_CALCULATION_CONFIG);
+  config.variables.mntPerRub.value = 50;
+  config.variables.agentFixedMnt.value = 500_000;
+  config.formulas.invoiceMntTrack = { value: 1_199_000 * 50 };
+  // The invoice crosses both 1,200,000 RUB and 16,700 EUR at this rate.
+  const car = { ...hokkaido, mntPerRub: 50, rubPerEur: 72 };
+  const withFee = computeCalculation(car, config).outputs.customsTrack;
+  config.variables.agentFixedMnt.value = 0;
+  const withoutFee = computeCalculation(car, config).outputs.customsTrack;
+  assert.equal(withoutFee.customsValueRub, 1_199_000);
+  assert.equal(withoutFee.clearanceFeeRub, 4924);
+  assert.equal(withoutFee.importDutyRub, 575_520);
+  assert.equal(withFee.customsValueRub, 1_209_000);
+  assert.equal(withFee.clearanceFeeRub, 13_541);
+  assert.equal(withFee.importDutyRub, 786_456); // 5.5 × 1986 × 72
+  for (const [vehicleAge, rate] of [["3to5", 2.7], ["over5", 4.8]]) {
+    for (const commission of [0, 500_000]) {
+      config.variables.agentFixedMnt.value = commission;
+      const { customsTrack } = computeCalculation({ ...car, vehicleAge }, config).outputs;
+      assert.equal(customsTrack.importDutyRub, Math.round(1986 * rate * 72));
+      assert.equal(customsTrack.recyclingFeeRub, 1_642_000);
+    }
+  }
+});
+
 test("2027 control case: gasoline, 1998 cc, 180 hp", () => {
   assert.equal(fee(), 990_000);
   assert.equal(fee({ vehicleAge: "3to5" }), 1_642_000);
   assert.equal(fee({ vehicleAge: "over5" }), 1_642_000);
+});
+
+test("do not quote a result with an invalid payable invoice", () => {
+  for (const invoice of [0, -1]) {
+    const config = structuredClone(DEFAULT_CALCULATION_CONFIG);
+    config.formulas.invoiceRubTrack = { value: invoice };
+    assert.throws(() => computeCalculation(hokkaido, config), RangeError);
+  }
 });
 
 test("age options put exactly three years in the younger bracket", () => {

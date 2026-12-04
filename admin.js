@@ -1,4 +1,4 @@
-import { DEFAULT_CALCULATION_CONFIG, computeCalculation } from "./calc-core.js?v=7";
+import { DEFAULT_CALCULATION_CONFIG, computeCalculation } from "./calc-core.js?v=8";
 import { api } from "./admin-api.js?v=1";
 
 let currentConfig = structuredClone(DEFAULT_CALCULATION_CONFIG);
@@ -242,8 +242,8 @@ function formulaHint(key) {
     auctionCommissionYen: "Ступенчатая таблица Extra fee.",
     japanYenTotal: "Сумма японской части в йенах.",
     japanMntTotal: "Японская часть в тугриках.",
-    invoiceRubTrain: "Рублёвый инвойс Train.",
-    invoiceRubTrack: "Рублёвый инвойс Track.",
+    invoiceRubTrain: "Инвойс Train с комиссией посредника. Эта сумма используется как стоимость для таможни.",
+    invoiceRubTrack: "Инвойс Track с комиссией посредника. Эта сумма используется как стоимость для таможни.",
   };
   return hints[key] || "Результат можно использовать в других формулах.";
 }
@@ -264,8 +264,8 @@ function friendlyFormulaName(key) {
     payableMntTrack: "Инвойс Track с комиссией",
     invoiceRubTrain: "Оплата Train в рублях",
     invoiceRubTrack: "Оплата Track в рублях",
-    invoiceYenTrain: "Инвойс Train в йенах для таможни",
-    invoiceYenTrack: "Инвойс Track в йенах для таможни",
+    invoiceYenTrain: "Инвойс Train в йенах до комиссии посредника",
+    invoiceYenTrack: "Инвойс Track в йенах до комиссии посредника",
   };
   return names[key] || key;
 }
